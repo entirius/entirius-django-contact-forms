@@ -15,9 +15,11 @@ Codes are logged via `ProcessLogger` and attached to exceptions. Check applicati
 | 4009 | Error | View | Total attachment size exceeds `FORMS_MAX_ATTACHMENT_MB_SIZE`. |
 | 4010 | Error | Celery task | SMTP error in `send_contact_form_email`. Email was not sent. |
 | 4011 | Error | View | `ContactFormPayload.body` is a string that cannot be parsed as JSON. |
+| 4012 | Error | View | An attachment's type is not in `FORMS_ALLOWED_ATTACHMENT_EXTENSIONS`, or its content does not match it. |
+| 4013 | Error | View | The channel does not accept attachments (`Channel.accepts_attachments` off). |
 
 ## Notes
 
 - Code **4006** is a warning, not a fatal error — the form submission is saved without attachments and the email task is still queued.
 - Code **4010** does not re-raise the exception for generic `Exception` catches, meaning the Celery task completes without retrying. Check broker and SMTP configuration if this code appears repeatedly.
-- Codes **4008** and **4009** abort the entire submission — the `ContactForm` record is saved but no attachments are stored, and `BadRequest` is returned to the caller.
+- Codes **4008**, **4009**, **4012** and **4013** abort the entire submission before anything is stored — no `ContactForm`, no attachment, no email — and `BadRequest` is returned to the caller.

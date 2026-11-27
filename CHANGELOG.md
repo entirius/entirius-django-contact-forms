@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Attachments: allowed file types are configurable and checked before the submission is stored.
+  `FORMS_ALLOWED_ATTACHMENT_EXTENSIONS` lists them (default pdf, txt, csv, jpg, jpeg, png, gif, webp, heic, doc,
+  docx, xls, xlsx, odt, ods); the last extension of the file name counts, case-insensitive, and a type with a known
+  file signature must start with it. Count, size and type are checked on v2 and v1 before anything is written: a
+  refused file answers 400 with no submission, no attachment and no notification. The submission and its files are
+  stored in one transaction.
+- `Channel.accepts_attachments` (default on): off, a submission carrying any file is refused with 400. Migration
+  `0015`.
+- Behaviour change: only listed types are accepted. A service whose forms take other types adds them to
+  `FORMS_ALLOWED_ATTACHMENT_EXTENSIONS`. v1 answers the new refusals with codes `4012` (type) and `4013` (channel
+  takes no attachments).
+
 ## 4.1.2 — 2026-11-04
 
 - Security: no exception text reaches a v2 response (CodeQL `py/stack-trace-exposure`). The admin list filters
