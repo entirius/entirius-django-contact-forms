@@ -10,4 +10,4 @@ from django_contact_forms.models import Channel
 @admin.register(Channel)
 class ChannelAdmin(admin.ModelAdmin):
     model = Channel
-    list_display = ["idx", "label", "default_language"]
+    list_display = ["idx", "label", "default_language", "accepts_attachments"]

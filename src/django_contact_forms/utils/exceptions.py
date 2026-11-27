@@ -7,9 +7,21 @@ class JSONTooLargeException(Exception):
     pass
 
 
-class AttachmentSizeLimitReached(Exception):
+class AttachmentRejected(Exception):
+    """An uploaded attachment the submission cannot take; the submission is refused as a whole."""
+
+
+class AttachmentSizeLimitReached(AttachmentRejected):
     pass
 
 
-class AttachmentCountLimitReached(Exception):
+class AttachmentCountLimitReached(AttachmentRejected):
     pass
+
+
+class AttachmentTypeNotAllowed(AttachmentRejected):
+    """The file's extension is not in ``FORMS_ALLOWED_ATTACHMENT_EXTENSIONS`` or its content does not match it."""
+
+
+class AttachmentsNotAccepted(AttachmentRejected):
+    """The channel takes no attachments (``Channel.accepts_attachments`` off)."""

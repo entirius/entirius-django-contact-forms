@@ -13,6 +13,7 @@ All settings are read from Django settings with the defaults shown. Only `PRIVAT
 | `FORMS_MAX_JSON_MB_SIZE` | `int` | `1` | Maximum size of `ContactForm.body` JSON in MB. Enforced on `save()`. |
 | `FORMS_MAX_ATTACHMENT_MB_SIZE` | `int` | `10` | Maximum total size of all attachments per submission in MB. |
 | `FORMS_MAX_ATTACHMENT_COUNT` | `int` | `3` | Maximum number of file attachments per submission. |
+| `FORMS_ALLOWED_ATTACHMENT_EXTENSIONS` | `Iterable[str]` | `pdf, txt, csv, jpg, jpeg, png, gif, webp, heic, doc, docx, xls, xlsx, odt, ods` | File types an attachment may have, by the last extension of its name (case-insensitive, leading dot optional). pdf, jpg/jpeg, png, gif, webp, doc/xls and docx/xlsx/odt/ods must also start with their file signature; any other listed type is checked by its extension only. |
 | `DEFAULT_FROM_EMAIL_CONTACT_FORM` | `str \| None` | `None` | From address for outbound notification emails. Falls back to Django's `DEFAULT_FROM_EMAIL` if `None`. |
 | `CONTACT_FORM_SEND_ADMIN_EMAIL` | `bool` | `True` | Global fallback for the admin notification when no `FormNotificationConfig` matches. |
 | `CONTACT_FORM_SEND_CLIENT_COPY` | `bool` | `False` | Global fallback for the copy-to-submitter when no config matches. Per-config `send_client_copy` overrides it. |
@@ -119,6 +120,7 @@ Create and configure channels in the Django admin at `Contact Forms → Channels
 | `label` | Human-readable name (unique). |
 | `default_language` | Fallback language if a submission omits the `language` field. |
 | `admin_email` | Email address that receives notification emails for this channel. |
+| `accepts_attachments` | Submissions may carry files (default on). Off: a submission with any file is refused with 400. |
 
 Each channel needs at least one `APIKey` linked to it before accepting submissions.
 

@@ -61,6 +61,7 @@ src/django_contact_forms/
 ├── schemas/                            # Pydantic requests/responses (v2)
 ├── services/
 │   ├── contact_form_service.py         # list, get, create submissions + get attachments
+│   ├── attachment_service.py           # files of a submission: channel switch, count, size, type + signature
 │   ├── notification_service.py         # should_send_email (fallback chain), dispatch_email
 │   ├── booking_service.py              # slot grid, availability, create booking
 │   ├── booking_admin_service.py        # admin CRUD for booking configs

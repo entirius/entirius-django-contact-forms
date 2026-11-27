@@ -34,7 +34,9 @@ POST  <channel_idx>/submit/                    Submit form
 POST  <channel_idx>/submit/<type_id>/          Submit form with explicit type (legacy URL)
 ```
 
-Supports multipart/form-data for file uploads. Body can be JSON object or string.
+Supports multipart/form-data for file uploads. Body can be JSON object or string. Files are checked before the
+submission is stored (channel accepts attachments, count, size, allowed type); a refused file answers 400 with
+`detail` naming the rule, and nothing is stored.
 
 **Form type** comes from (priority): the `form_type` request field → `body.form_type`
 → legacy `body.type` → URL `type_id`. The value is normalized against the channel's
