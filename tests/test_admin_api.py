@@ -253,6 +253,28 @@ class TestNotificationConfigCRUD:
         )
         assert resp.status_code == 400
 
+    def test_create_validation_error_answers_v2_format(self, admin_client):
+        resp = admin_client.post("/api/contact-forms/v2/admin/notifications/", {}, format="json")
+
+        assert resp.status_code == 400
+        body = resp.json()
+        assert body["error"] == "VALIDATION_ERROR"
+        assert body["details"][0]["field"] == "channel_id"
+        assert not {"type", "url", "input", "loc", "ctx"} & set(body["details"][0])
+
+    def test_patch_validation_error_answers_v2_format(self, admin_client):
+        config = FormNotificationConfigFactory()
+
+        resp = admin_client.patch(
+            f"/api/contact-forms/v2/admin/notifications/{config.pk}/", {"send_email": "not-a-bool"}, format="json"
+        )
+
+        assert resp.status_code == 400
+        body = resp.json()
+        assert body["error"] == "VALIDATION_ERROR"
+        assert body["details"][0]["field"] == "send_email"
+        assert not {"type", "url", "input", "loc", "ctx"} & set(body["details"][0])
+
     def test_retrieve(self, admin_client):
         config = FormNotificationConfigFactory()
 

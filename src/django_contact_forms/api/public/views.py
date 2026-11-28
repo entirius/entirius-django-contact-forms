@@ -37,6 +37,7 @@ from django_contact_forms.utils.exceptions import (
     AttachmentTypeNotAllowed,
     JSONTooLargeException,
 )
+from django_contact_forms.utils.v2_errors import raise_pydantic_as_drf
 from django_contact_forms.utils.workers import get_language
 
 _ERROR_RESPONSES = {
@@ -143,7 +144,7 @@ class SubmitViewSet(viewsets.ViewSet):
         try:
             payload = ContactFormSubmitRequest(**data)
         except ValidationError as exc:
-            return Response({"detail": exc.errors()}, status=status.HTTP_400_BAD_REQUEST)
+            raise_pydantic_as_drf(exc)
 
         # Resolve language
         fake_request = _FakeRequest()

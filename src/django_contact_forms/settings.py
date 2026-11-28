@@ -37,6 +37,8 @@ FORMS_ALLOWED_ATTACHMENT_EXTENSIONS = frozenset(
 
 DEFAULT_FROM_EMAIL_CONTACT_FORM = getattr(settings, "DEFAULT_FROM_EMAIL_CONTACT_FORM", None)
 CONTACT_FORM_SEND_ADMIN_EMAIL = getattr(settings, "CONTACT_FORM_SEND_ADMIN_EMAIL", True)
+# False: the v1 submit endpoints (api/contact/<version>/<channel>/contact_form/...) answer 404 before the key check.
+CONTACT_FORMS_V1_ENABLED = getattr(settings, "CONTACT_FORMS_V1_ENABLED", True)
 
 # Form-type catalog: code used when a submission carries no type or one not
 # configured for the channel, and no FormType is flagged is_default.
