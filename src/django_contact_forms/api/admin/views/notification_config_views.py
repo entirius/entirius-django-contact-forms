@@ -24,6 +24,7 @@ from django_contact_forms.schemas.responses.notification_config import (
     FormNotificationConfigResponse,
 )
 from django_contact_forms.services import notification_service
+from django_contact_forms.utils.v2_errors import raise_pydantic_as_drf
 
 _ERROR_RESPONSES = {
     400: {"description": "Validation error"},
@@ -109,7 +110,7 @@ class NotificationConfigViewSet(viewsets.ViewSet):
         try:
             data = FormNotificationConfigCreateRequest(**request.data)
         except ValidationError as exc:
-            return Response({"detail": exc.errors()}, status=status.HTTP_400_BAD_REQUEST)
+            raise_pydantic_as_drf(exc)
 
         try:
             config = notification_service.create_config(
@@ -170,7 +171,7 @@ class NotificationConfigViewSet(viewsets.ViewSet):
         try:
             data = FormNotificationConfigUpdateRequest(**request.data)
         except ValidationError as exc:
-            return Response({"detail": exc.errors()}, status=status.HTTP_400_BAD_REQUEST)
+            raise_pydantic_as_drf(exc)
 
         try:
             config = notification_service.update_config(pk=int(pk), updates=data.model_dump(exclude_none=True))

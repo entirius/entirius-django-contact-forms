@@ -11,6 +11,7 @@ from django_utils.api.exceptions import NotFound, Unauthorized
 from django_utils.api.responses import Response, to_json_response
 from rest_framework.throttling import SimpleRateThrottle
 
+from django_contact_forms import settings
 from django_contact_forms.models import Channel
 from django_contact_forms.utils.api_keys import BOOKING_SCOPE, SUBMIT_SCOPE, key_is_valid
 
@@ -25,6 +26,9 @@ def channel_view(view):
     @wraps(view)
     @api_view
     def _wrapped(request, channel_idx=None, *args, **kwargs):
+        if not settings.CONTACT_FORMS_V1_ENABLED:
+            raise NotFound("Not found")
+
         channel = Channel.objects.filter(idx=channel_idx).first()
         request.channel = channel
         request.messages = []

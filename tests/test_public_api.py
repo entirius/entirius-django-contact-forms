@@ -153,6 +153,19 @@ class TestPublicSubmit:
         )
         assert resp.status_code == 400
 
+    def test_submit_validation_error_answers_v2_format(self, authed_client, channel):
+        resp = authed_client.post(
+            f"/api/contact-forms/v2/{channel.idx}/submit/",
+            {"email": "not-an-email"},
+            format="json",
+        )
+        assert resp.status_code == 400
+        body = resp.json()
+        assert body["error"] == "VALIDATION_ERROR"
+        assert body["details"][0]["field"] == "email"
+        assert body["details"][0]["location"] == "body"
+        assert not {"type", "url", "input", "loc", "ctx"} & set(body["details"][0])
+
     def test_submit_channel_not_found(self, api_key):
         client = APIClient()
         client.credentials(HTTP_X_API_KEY=api_key.key)

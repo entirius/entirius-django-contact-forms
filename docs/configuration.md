@@ -16,6 +16,7 @@ All settings are read from Django settings with the defaults shown. Only `PRIVAT
 | `FORMS_ALLOWED_ATTACHMENT_EXTENSIONS` | `Iterable[str]` | `pdf, txt, csv, jpg, jpeg, png, gif, webp, heic, doc, docx, xls, xlsx, odt, ods` | File types an attachment may have, by the last extension of its name (case-insensitive, leading dot optional). pdf, jpg/jpeg, png, gif, webp, doc/xls and docx/xlsx/odt/ods must also start with their file signature; any other listed type is checked by its extension only. |
 | `DEFAULT_FROM_EMAIL_CONTACT_FORM` | `str \| None` | `None` | From address for outbound notification emails. Falls back to Django's `DEFAULT_FROM_EMAIL` if `None`. |
 | `CONTACT_FORM_SEND_ADMIN_EMAIL` | `bool` | `True` | Global fallback for the admin notification when no `FormNotificationConfig` matches. |
+| `CONTACT_FORMS_V1_ENABLED` | `bool` | `True` | `False`: both v1 submit endpoints (`contact_form/`, `contact_form/<type>/`) answer 404 before the key check, throttle or any write. For services whose widgets submit through v2 only. |
 | `CONTACT_FORM_SEND_CLIENT_COPY` | `bool` | `False` | Global fallback for the copy-to-submitter when no config matches. Per-config `send_client_copy` overrides it. |
 | `CONTACT_FORM_DEFAULT_TYPE` | `str` | `"default"` | Type code used when a submission has no/unknown type and the channel has no `is_default` `FormType`. |
 
