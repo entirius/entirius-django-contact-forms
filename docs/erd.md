@@ -25,6 +25,7 @@ Channel: {
   "label": varchar {constraint: unique}
   default_language_id: int {constraint: foreign_key}
   admin_email: varchar
+  accepts_attachments: bool
 }
 
 ContactForm: {

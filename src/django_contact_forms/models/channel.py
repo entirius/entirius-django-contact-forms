@@ -19,6 +19,9 @@ class Channel(BaseModel):
         related_name="default_language_forms",
     )
     admin_email = models.EmailField(blank=False, null=False, default="email_administratora_fromularzu@test.pl")
+    accepts_attachments = models.BooleanField(
+        default=True, help_text="Submissions may carry files. Off: a submission with any file is refused."
+    )
     objects = models.Manager()
 
     def __str__(self):

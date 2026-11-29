@@ -3,6 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 from celery import current_app
+from django.db import transaction
 from django.views.decorators.csrf import csrf_exempt
 from django_utils.api.decorators import parse_form, require_http_method
 from django_utils.api.exceptions import BadRequest
@@ -12,11 +13,15 @@ from process_logger import ProcessLogger
 from django_contact_forms import settings
 from django_contact_forms.api.public.throttling import ContactFormSubmitV1Throttle
 from django_contact_forms.models import ContactForm, ContactFormAttachment
+from django_contact_forms.services import attachment_service
 from django_contact_forms.tasks.send_contact_form_email import send_contact_form_email
 from django_contact_forms.utils.decorators import channel_view, throttled
 from django_contact_forms.utils.exceptions import (
     AttachmentCountLimitReached,
+    AttachmentRejected,
     AttachmentSizeLimitReached,
+    AttachmentsNotAccepted,
+    AttachmentTypeNotAllowed,
     JSONTooLargeException,
 )
 from django_contact_forms.utils.payloads import ContactFormPayload
@@ -59,31 +64,53 @@ def collect_attachment(request, logger, contact_form):
     return attachments_pk_list
 
 
+_ATTACHMENT_CODES = {
+    AttachmentCountLimitReached: 4008,
+    AttachmentSizeLimitReached: 4009,
+    AttachmentTypeNotAllowed: 4012,
+    AttachmentsNotAccepted: 4013,
+}
+
+
+def validate_attachments(request, logger):
+    """Refuse the request before anything is stored when one of its files breaks a rule."""
+    files = list(request.FILES.values()) if "multipart/form-data" in request.content_type else []
+    try:
+        attachment_service.validate_attachments(channel=request.channel, files=files)
+    except AttachmentRejected as e:
+        code = _ATTACHMENT_CODES[type(e)]
+        logger.exception(e)
+        logger.set_code(code)
+        raise BadRequest(str(code)) from e
+
+
 def create_contact(request, logger, body: ContactFormPayload, type_id: str = None):
     language, _ = get_language(request, request.channel, body.language)
+    validate_attachments(request, logger)
     contact_form = None
-    try:
-        contact_form = ContactForm.objects.create(
-            email=body.email,
-            slug=body.slug,
-            channel=request.channel,
-            language=language,
-            body=body.body,
-            type=type_id,
-            code=body.code,
-        )
+    with transaction.atomic():
+        try:
+            contact_form = ContactForm.objects.create(
+                email=body.email,
+                slug=body.slug,
+                channel=request.channel,
+                language=language,
+                body=body.body,
+                type=type_id,
+                code=body.code,
+            )
 
-    except JSONTooLargeException as e:
-        logger.exception(e)
-        logger.set_code(4005)
-        raise BadRequest("4005") from e
+        except JSONTooLargeException as e:
+            logger.exception(e)
+            logger.set_code(4005)
+            raise BadRequest("4005") from e
 
-    except Exception as e:
-        logger.exception(e)
-        logger.set_code(4004)
-        raise BadRequest("4004") from e
+        except Exception as e:
+            logger.exception(e)
+            logger.set_code(4004)
+            raise BadRequest("4004") from e
 
-    attachments_pk_list = collect_attachment(request, logger, contact_form)
+        attachments_pk_list = collect_attachment(request, logger, contact_form)
 
     if contact_form and settings.CONTACT_FORM_SEND_ADMIN_EMAIL:
         existing_queues = current_app.amqp.queues

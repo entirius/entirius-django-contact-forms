@@ -21,10 +21,24 @@ FORMS_MAX_JSON_MB_SIZE = getattr(settings, "FORMS_MAX_JSON_MB_SIZE", 1)
 # Max total size of all attachments of one submission in MB
 FORMS_MAX_ATTACHMENT_MB_SIZE = getattr(settings, "FORMS_MAX_ATTACHMENT_MB_SIZE", 10)
 FORMS_MAX_ATTACHMENT_COUNT = getattr(settings, "FORMS_MAX_ATTACHMENT_COUNT", 3)
+# File types an attachment may have: the last extension of the file name, case-insensitive. A type with a known
+# signature (services/attachment_service.py) must also start with it; txt, csv, heic and any other listed type are
+# checked by their extension only.
+_DEFAULT_ATTACHMENT_EXTENSIONS = (
+    "pdf", "txt", "csv",
+    "jpg", "jpeg", "png", "gif", "webp", "heic",
+    "doc", "docx", "xls", "xlsx", "odt", "ods",
+)  # fmt: skip
+FORMS_ALLOWED_ATTACHMENT_EXTENSIONS = frozenset(
+    ext.lower().lstrip(".")
+    for ext in getattr(settings, "FORMS_ALLOWED_ATTACHMENT_EXTENSIONS", _DEFAULT_ATTACHMENT_EXTENSIONS)
+)
 
 
 DEFAULT_FROM_EMAIL_CONTACT_FORM = getattr(settings, "DEFAULT_FROM_EMAIL_CONTACT_FORM", None)
 CONTACT_FORM_SEND_ADMIN_EMAIL = getattr(settings, "CONTACT_FORM_SEND_ADMIN_EMAIL", True)
+# False: the v1 submit endpoints (api/contact/<version>/<channel>/contact_form/...) answer 404 before the key check.
+CONTACT_FORMS_V1_ENABLED = getattr(settings, "CONTACT_FORMS_V1_ENABLED", True)
 
 # Form-type catalog: code used when a submission carries no type or one not
 # configured for the channel, and no FormType is flagged is_default.

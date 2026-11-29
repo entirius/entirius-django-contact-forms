@@ -64,10 +64,17 @@ Stores one form submission. Key fields:
 
 ### ContactFormAttachment
 
-Stores uploaded files linked to a submission. Enforces two limits on `save()`:
+Stores uploaded files linked to a submission. Before the submission is stored, the submit views check its files
+(`services/attachment_service.py`); one refused file refuses the whole submission with 400, and nothing is stored
+or sent:
 
-- Total attachment size across all files for the form (`FORMS_MAX_ATTACHMENT_MB_SIZE`)
+- The channel accepts attachments (`Channel.accepts_attachments`)
 - Number of attachments per form (`FORMS_MAX_ATTACHMENT_COUNT`)
+- Total attachment size across all files for the form (`FORMS_MAX_ATTACHMENT_MB_SIZE`)
+- File type: the last extension is in `FORMS_ALLOWED_ATTACHMENT_EXTENSIONS`, and the content starts with that type's
+  signature where one is known
+
+`save()` enforces the count and size limits again. The submission and its files are stored in one transaction.
 
 Files are stored at `PRIVATE_DIR/contact_form_attachments/{contact_form_id}/{timestamp}-{filename}` via `FileSystemStorage`, outside `MEDIA_ROOT`. Serving them requires a custom download view.
 

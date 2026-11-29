@@ -4,7 +4,7 @@ description: Entities of django-contact-forms and how they relate.
 ---
 
 ```
-Channel (idx↑, label↑, admin_email, default_language FK→Language)
+Channel (idx↑, label↑, admin_email, accepts_attachments, default_language FK→Language)
     ├── ContactForm (id[12-digit str PK], email, slug, type, code, body{JSON}, language FK)
     │    └── ContactFormAttachment (name, attachment[FileField], FK→ContactForm)
     ├── APIKey (key[SHA256], FK→Channel)

@@ -6,6 +6,8 @@
 
 import json
 
+from django.core.files.uploadedfile import UploadedFile
+from django.db import transaction
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from pydantic import ValidationError
 from rest_framework import status, viewsets
@@ -14,12 +16,14 @@ from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from django_contact_forms import settings
 from django_contact_forms.api.public.authentication import APIKeyAuthentication
 from django_contact_forms.api.public.throttling import ContactFormSubmitThrottle
 from django_contact_forms.models import ContactFormAttachment
 from django_contact_forms.schemas.requests.submission import ContactFormSubmitRequest
 from django_contact_forms.schemas.responses.submission import ContactFormResponse
 from django_contact_forms.services import (
+    attachment_service,
     contact_form_service,
     lead_creation_rule_service,
     lead_service,
@@ -27,9 +31,13 @@ from django_contact_forms.services import (
 )
 from django_contact_forms.utils.exceptions import (
     AttachmentCountLimitReached,
+    AttachmentRejected,
     AttachmentSizeLimitReached,
+    AttachmentsNotAccepted,
+    AttachmentTypeNotAllowed,
     JSONTooLargeException,
 )
+from django_contact_forms.utils.v2_errors import raise_pydantic_as_drf
 from django_contact_forms.utils.workers import get_language
 
 _ERROR_RESPONSES = {
@@ -46,11 +54,25 @@ def _wants_copy(body) -> bool:
     return isinstance(body, dict) and body.get("send_copy") in _TRUTHY
 
 
-def _collect_attachments(request: Request, contact_form) -> list[int]:
-    """Process uploaded files and return list of attachment PKs."""
+_ATTACHMENT_MESSAGES = {
+    AttachmentsNotAccepted: "This form does not accept attachments.",
+    AttachmentCountLimitReached: "Attachment count limit exceeded.",
+    AttachmentSizeLimitReached: "Attachment size limit exceeded.",
+    AttachmentTypeNotAllowed: "Attachment file type is not allowed.",
+}
+
+
+def _attachment_error(exc: AttachmentRejected) -> Response:
+    message = _ATTACHMENT_MESSAGES[type(exc)]
+    if isinstance(exc, AttachmentTypeNotAllowed):
+        message += f" Allowed types: {', '.join(sorted(settings.FORMS_ALLOWED_ATTACHMENT_EXTENSIONS))}."
+    return Response({"detail": message}, status=status.HTTP_400_BAD_REQUEST)
+
+
+def _collect_attachments(files: list[UploadedFile], contact_form) -> list[int]:
+    """Store the uploaded files and return list of attachment PKs."""
     attachments_pk_list = []
-    for key in request.FILES:
-        attachment_file = request.FILES[key]
+    for attachment_file in files:
         attachment = ContactFormAttachment.objects.create(
             name=attachment_file.name,
             contact_form=contact_form,
@@ -122,43 +144,41 @@ class SubmitViewSet(viewsets.ViewSet):
         try:
             payload = ContactFormSubmitRequest(**data)
         except ValidationError as exc:
-            return Response({"detail": exc.errors()}, status=status.HTTP_400_BAD_REQUEST)
+            raise_pydantic_as_drf(exc)
 
         # Resolve language
         fake_request = _FakeRequest()
         language, _ = get_language(fake_request, channel, payload.language)
 
-        # Create submission
+        # Files are checked before the submission is stored: a refused file leaves no row and sends no mail.
+        # One file per field name (the last one), the same file that is stored below.
+        files = list(request.FILES.values())
         try:
-            contact_form = contact_form_service.create_submission(
-                email=payload.email,
-                channel=channel,
-                language=language,
-                body=payload.body,
-                slug=payload.slug,
-                type_id=type_id,
-                form_type=payload.form_type,
-                code=payload.code,
-            )
+            attachment_service.validate_attachments(channel=channel, files=files)
+        except AttachmentRejected as exc:
+            return _attachment_error(exc)
+
+        # Create submission and store its files in one transaction
+        try:
+            with transaction.atomic():
+                contact_form = contact_form_service.create_submission(
+                    email=payload.email,
+                    channel=channel,
+                    language=language,
+                    body=payload.body,
+                    slug=payload.slug,
+                    type_id=type_id,
+                    form_type=payload.form_type,
+                    code=payload.code,
+                )
+                attachments_pk_list = _collect_attachments(files, contact_form)
         except JSONTooLargeException:
             return Response(
                 {"detail": "JSON body is too large."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-        # Collect attachments
-        try:
-            attachments_pk_list = _collect_attachments(request, contact_form)
-        except AttachmentCountLimitReached:
-            return Response(
-                {"detail": "Attachment count limit exceeded."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        except AttachmentSizeLimitReached:
-            return Response(
-                {"detail": "Attachment size limit exceeded."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        except AttachmentRejected as exc:
+            return _attachment_error(exc)
 
         # Dispatch email notification. Routing keys off the resolved type stored
         # on the submission (not the raw URL type_id), so storefront traffic that
