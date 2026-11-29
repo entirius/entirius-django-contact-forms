@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.2.0 — 2026-11-29
 
 - `CONTACT_FORMS_V1_ENABLED` (default `True`, no change for existing installations): `False` turns off the v1
   submit endpoints, which then answer 404 before the key check. For services whose widgets submit through v2 only.
