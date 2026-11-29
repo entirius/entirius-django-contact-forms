@@ -15,7 +15,7 @@ class ContactFormResponse(BaseModel):
 
     id: str = Field(description="12-digit contact form identifier", examples=["384729105638"])
     email: str = Field(description="Submitter email address", examples=["customer@example.com"])
-    channel_idx: str = Field(description="Channel identifier", examples=["default-europe"])
+    channel_idx: str = Field(description="Channel identifier", examples=["example-store"])
     slug: str | None = Field(description="Form identifier or page slug", examples=["contact-us"])
     type: str | None = Field(description="Form type or category", examples=["complaint"])
     code: str | None = Field(description="Optional form code", examples=["SUMMER2025"])
