@@ -10,7 +10,7 @@ class FormNotificationConfigResponse(BaseModel):
 
     id: int = Field(description="Config primary key", examples=[1])
     channel_id: int = Field(description="Channel primary key", examples=[1])
-    channel_idx: str = Field(description="Channel identifier", examples=["default-europe"])
+    channel_idx: str = Field(description="Channel identifier", examples=["example-store"])
     form_type: str = Field(description="Form type filter (empty = channel-level default)", examples=["complaint"])
     slug: str = Field(description="Form slug filter (empty = type-level default)", examples=["contact-us"])
     send_email: bool = Field(description="Whether to send email for matching submissions", examples=[True])
