@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.2.2 — 2026-12-22
+
+### Fixed
+
+- Viewing the booking calendar no longer spends the booking limit. The slot list and the booking shared 10 requests an
+  hour per key and client address, so a few calendar refreshes, or a few people in one office, blocked the booking. The
+  slot list has its own scope `contact_forms_booking_slots` (120/hour) and per-key ceiling
+  `contact_forms_booking_slots_token` (2400/hour). Booking stays at 10/hour, ceiling 200/hour.
+- A service that raised `contact_forms_booking` to make room for calendar views can lower it again.
+
 ## 4.2.1 — 2026-11-29
 
 ### Changed

@@ -144,6 +144,21 @@ class FormTypeListThrottle(_WidgetThrottle):
     ceiling = _FormTypeListCeiling
 
 
+class _BookingSlotsCeiling(_TokenCeilingThrottle):
+    scope = "contact_forms_booking_slots_token"
+
+
+class BookingSlotsThrottle(_WidgetThrottle):
+    """The slot list: read on every calendar view, so it has a limit of its own and never spends the booking one.
+
+    Each read queries the calendar provider; the limit protects its quota.
+    """
+
+    scope = "contact_forms_booking_slots"
+    fallback_rate = "120/hour"
+    ceiling = _BookingSlotsCeiling
+
+
 class _BookingCeiling(_TokenCeilingThrottle):
     scope = "contact_forms_booking_token"
 
@@ -151,8 +166,7 @@ class _BookingCeiling(_TokenCeilingThrottle):
 class BookingThrottle(_WidgetThrottle):
     """Booking: per key + client address, under the key's ceiling.
 
-    Without it a leaked booking key allows unbounded slot exhaustion + Google
-    Calendar quota burn. Configure via ``DEFAULT_THROTTLE_RATES["contact_forms_booking"]``.
+    Without it a leaked booking key allows unbounded slot exhaustion. Configure via ``DEFAULT_THROTTLE_RATES["contact_forms_booking"]``.
     """
 
     scope = "contact_forms_booking"

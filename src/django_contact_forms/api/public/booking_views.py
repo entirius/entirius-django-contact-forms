@@ -16,7 +16,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from django_contact_forms.api.public.authentication import BookingAPIKeyAuthentication
-from django_contact_forms.api.public.throttling import BookingThrottle
+from django_contact_forms.api.public.throttling import BookingSlotsThrottle, BookingThrottle
 from django_contact_forms.schemas.requests.booking import BookingCreateRequest
 from django_contact_forms.schemas.responses.booking import (
     BookingCreateResponse,
@@ -65,7 +65,10 @@ class BookingViewSet(viewsets.ViewSet):
 
     authentication_classes = [BookingAPIKeyAuthentication]
     permission_classes = [AllowAny]
-    throttle_classes = [BookingThrottle]
+    throttle_classes = [BookingSlotsThrottle]
+
+    def get_throttles(self):
+        return [BookingThrottle()] if self.action == "create" else super().get_throttles()
 
     @extend_schema(
         summary="List available booking slots",

@@ -98,11 +98,13 @@ when a scope is missing or malformed. No cache key holds key material.
 | `contact_forms_submit` | 30/hour | per key + client IP (key = access token pk, or SHA-256 prefix of a legacy key) |
 | `contact_forms_submit_v1` | 30/hour | v1 `contact_form/` routes; as above |
 | `contact_forms_form_types` | 120/hour | as above |
-| `contact_forms_booking` | 10/hour | as above |
+| `contact_forms_booking` | 10/hour | creating a booking; as above |
+| `contact_forms_booking_slots` | 120/hour | the slot list; as above |
 | `contact_forms_submit_token` | 20 × the submit fallback (600/hour) | per key, every address together |
 | `contact_forms_submit_v1_token` | 20 × the v1 submit fallback (600/hour) | as above |
 | `contact_forms_form_types_token` | 20 × the form-types fallback (2400/hour) | as above |
 | `contact_forms_booking_token` | 20 × the booking fallback (200/hour) | as above |
+| `contact_forms_booking_slots_token` | 20 × the slot-list fallback (2400/hour) | as above |
 
 The ceiling derives from the class fallback, not from a configured visitor rate: raise the `_token` scope when you raise the visitor rate. It counts only requests the per-visitor bucket let through; the visitor bucket in turn records its hit before the ceiling is consulted.
 

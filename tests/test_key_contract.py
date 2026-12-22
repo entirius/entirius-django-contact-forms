@@ -277,6 +277,25 @@ def test_v1_buckets_per_address_under_a_key_ceiling(path, channel, make_api_key,
         assert post("203.0.113.3").status_code == 429  # ceiling of 2 spent by two visitors
 
 
+@pytest.mark.django_db
+def test_viewing_slots_does_not_spend_the_booking_limit(booking_channel, make_api_key):
+    key = make_api_key(channel=booking_channel, scope=BOOKING_SCOPE)
+
+    def book():
+        return _client(key).post("/api/contact-forms/v2/key-channel/bookings/", {}, format="json")
+
+    with _rates(contact_forms_booking="1/hour", contact_forms_booking_slots="2/hour"):
+        assert [_slots(key).status_code for _ in range(3)] == [200, 200, 429]
+        assert [book().status_code for _ in range(2)] == [400, 429]  # the empty body fails after the throttle
+
+
+@pytest.mark.django_db
+def test_slots_have_a_limit_without_any_configured_rate(booking_channel, make_api_key):
+    key = make_api_key(channel=booking_channel, scope=BOOKING_SCOPE)
+    with _rates():
+        assert [_slots(key).status_code for _ in range(121)] == [200] * 120 + [429]
+
+
 # --- Submission size limits ---
 
 

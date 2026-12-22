@@ -279,7 +279,7 @@ def test_two_addresses_with_one_token_get_separate_visitor_buckets(channel, issu
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    ("route", "scope_rate"), [("submit", "contact_forms_submit"), ("slots", "contact_forms_booking")]
+    ("route", "scope_rate"), [("submit", "contact_forms_submit"), ("slots", "contact_forms_booking_slots")]
 )
 def test_per_token_ceiling_throttles_across_addresses(route, scope_rate, channel, issue):
     call, scope = ROUTES[route]
